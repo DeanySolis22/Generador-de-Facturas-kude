@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eeyG+ChWAFsciHkFz8z8++w4Icphx/1alS+qX3ePeRw=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-GSWIZpzg9eklXsbSwlGzScGQckAfhQXsvzs71VNMzyY='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eeyG+ChWAFsciHkFz8z8++w4Icphx/1alS+qX3ePeRw=' 'sha256-5lUfzcMvCdaFOyxRJtGNAdlEfg2mGKQaEevu4PbCDVQ=' 'sha256-RZi9L6n4J+1nwbNrjzyweMCiaXBl1UpZmWabnUI+Nek='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Generador de KuDE</title>
@@ -56,6 +56,8 @@ button:focus-visible,label:focus-within,summary:focus-visible{outline:2px solid 
 .menu-pop small{display:block;color:var(--muted);font-size:11px}
 .btn.confirm{background:var(--bad);border-color:var(--bad);color:#fff}
 .field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);margin:8px 2px 0}
+.field.check{flex-direction:row;align-items:flex-start;gap:6px;color:var(--ink)}
+.field.check input{flex:none;margin:2px 0 0}
 .field.row{flex-direction:row;align-items:center;gap:8px}
 .field.row span{min-width:62px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .field input{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);min-width:0;flex:1}
@@ -185,6 +187,7 @@ table.k-items{width:100%;border-collapse:collapse;font-variant-numeric:tabular-n
 .k-tot .row > div + div{border-left:1px solid var(--paper-line);text-align:right}
 .k-tot .row.total{font-size:10.5pt;font-weight:700}
 .k-tot .words{border:1px solid var(--paper-line);border-top:0;padding:1.2mm 1.4mm;font-size:8pt}
+.k-info{border:1px solid var(--paper-line);border-top:0;padding:1.2mm 1.4mm;font-size:6.5pt;line-height:1.25}
 .k-tot .liq{display:flex;flex-wrap:wrap;gap:1mm 8mm;border:1px solid var(--paper-line);border-top:0;padding:1.4mm;font-variant-numeric:tabular-nums}
 .k-foot{display:grid;grid-template-columns:34mm minmax(0,1fr);gap:4mm;margin-top:3mm;align-items:start}
 .k-qr img{width:34mm;height:34mm;display:block;image-rendering:pixelated}
@@ -217,7 +220,7 @@ table.k-items{width:100%;border-collapse:collapse;font-variant-numeric:tabular-n
 </head>
 <body>
 <header class="top">
-  <div class="brand"><b>Generador de KuDE <span class="ver">v3.0</span></b><span>Representación impresa de facturas electrónicas a partir del XML de e-Kuatia · funciona sin conexión</span></div>
+  <div class="brand"><b>Generador de KuDE <span class="ver">v3.1</span></b><span>Representación impresa de facturas electrónicas a partir del XML de e-Kuatia · funciona sin conexión</span></div>
   <span class="status" id="status" role="status" aria-live="polite"></span>
   <button class="btn primary" id="btnLoad" type="button">Cargar XML</button>
   <button class="btn" id="btnPrintAll" type="button">Imprimir</button>
@@ -264,6 +267,7 @@ table.k-items{width:100%;border-collapse:collapse;font-variant-numeric:tabular-n
     <details class="help"><summary>Ajustes</summary>
       <label class="field">Mi RUC (avisa si un documento está emitido a otro)<input id="miRuc" placeholder="80000000-0" maxlength="15" autocomplete="off" inputmode="numeric"></label>
       <span id="miRucMsg"></span>
+      <label class="field check"><input type="checkbox" id="infoAdic"> Imprimir la información adicional del emisor (en letra chica, al pie)</label>
       <div id="locales"></div>
       <p class="note">Los ajustes se guardan solo en este navegador. Los nombres de locales no se imprimen en el KuDE.</p>
     </details>
@@ -3310,17 +3314,18 @@ async function leerDocumento(text, fileName){
 }
 
 /* ---------- ajustes del usuario (solo en este navegador) ---------- */
-const ajustes = { miRuc: "", locales: new Map() };
+const ajustes = { miRuc: "", locales: new Map(), infoAdic: true };
 try {
   const s = JSON.parse(localStorage.getItem(STORE) || "null");
   if (s && typeof s === "object") {
     if (typeof s.miRuc === "string") ajustes.miRuc = s.miRuc.slice(0, 15);
+    if (typeof s.infoAdic === "boolean") ajustes.infoAdic = s.infoAdic;
     if (s.locales && typeof s.locales === "object")
       Object.entries(s.locales).forEach(([k, v]) => { if (typeof v === "string" && k.length <= 40) ajustes.locales.set(k, v.slice(0, 40)); });
   }
 } catch (e) { /* sin almacenamiento disponible: se usa lo predeterminado */ }
 function guardarAjustes(){
-  try { localStorage.setItem(STORE, JSON.stringify({ miRuc: ajustes.miRuc, locales: Object.fromEntries(ajustes.locales) })); } catch (e) {}
+  try { localStorage.setItem(STORE, JSON.stringify({ miRuc: ajustes.miRuc, infoAdic: ajustes.infoAdic, locales: Object.fromEntries(ajustes.locales) })); } catch (e) {}
 }
 function leerMiRuc(){                      // acepta 80000000-0, 80000000 o con puntos
   const s = ajustes.miRuc.replace(/[.\s]/g, "");
@@ -3376,9 +3381,14 @@ function camposOperacion(d){
   if (d.cuotas.length) full.push(["Cuotas", d.cuotas.map((k, i) => `${i + 1}) ${fmt(k.monto, c)} vence ${fmtDate(k.venc)}`).join("; ")]);
   if (d.assoc.length) full.push(["Documento asociado", d.assoc.join(", ")]);
   if (d.motivo) full.push(["Motivo de emisión", d.motivo]);
-  if (d.infoEmi) full.push(["Información adicional", d.infoEmi]);
-  if (d.infoFisc) full.push(["Información de interés del fisco", d.infoFisc]);
   return { f, full };
+}
+/* Información adicional del emisor: suele ser larga (leyendas, sucursales) y traer "<br>" como texto.
+   Se imprime en letra chica al pie, en un solo párrafo; en Ajustes se puede omitir */
+const limpiarInfo = s => String(s || "").replace(/<br\s*\/?>/gi, " · ").replace(/\s+/g, " ").replace(/(\s*·\s*)+/g, " · ").replace(/^ · | · $/g, "").trim();
+function infoAdicional(d){
+  if (!ajustes.infoAdic) return [];
+  return [["Información adicional", limpiarInfo(d.infoEmi)], ["Información de interés del fisco", limpiarInfo(d.infoFisc)]].filter(x => x[1]);
 }
 const campoHtml = x => Array.isArray(x[0])
   ? x.map(([l, v]) => `<span class="lbl">${esc(l)}:</span> ${esc(v)}`).join(" · ")
@@ -3440,6 +3450,7 @@ function renderSheet(d){
       <div class="liq"><span class="lbl">Liquidación del IVA:</span>
         <span>(5%) ${fmt(d.tot.iva5, c)}</span><span>(10%) ${fmt(d.tot.iva10, c)}</span><span class="lbl">Total IVA: ${fmt(d.tot.iva, c)}</span></div>
     </div>
+    ${infoAdicional(d).map(([l, v]) => `<div class="k-info"><span class="lbl">${esc(l)}:</span> ${esc(v)}</div>`).join("")}
 
     <div class="k-foot">
       <div class="k-qr">${qrImg(d)}</div>
@@ -3633,6 +3644,12 @@ function dibujarKude(pdf, d){
   tot.push({ h: hLiq, draw: y0 => texto(liq, M + 1.4, y0 + 1.4, W - 2.8, 9) });
   lugar(tot.reduce((a, r) => a + r.h, 0));
   tot.forEach(r => { pdf.rect(M, y, W, r.h); r.draw(y); y += r.h; });
+
+  // Información adicional en letra chica, debajo de los totales
+  infoAdicional(d).forEach(([l, v]) => {
+    const parts = [{ t: l + ":", b: true }, { t: v, b: false }], h = texto(parts, 0, 0, W - 2.8, 6.5, { medir: true }) + 2.4;
+    lugar(h); pdf.rect(M, y, W, h); texto(parts, M + 1.4, y + 1.2, W - 2.8, 6.5); y += h;
+  });
 
   // Pie: QR, CDC y leyendas
   const qrMm = 34, xT = M + qrMm + 4, wT = W - qrMm - 4;
@@ -4172,6 +4189,8 @@ $("viewbar").addEventListener("click", e => {
 let rsz = null;
 window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (zoomAjustar) ajustarZoom(); }, 150); });
 $("miRuc").value = ajustes.miRuc;
+$("infoAdic").checked = ajustes.infoAdic;
+$("infoAdic").addEventListener("change", e => { ajustes.infoAdic = e.target.checked; guardarAjustes(); render(); });
 function mostrarMiRuc(){
   const r = leerMiRuc();
   $("miRucMsg").textContent = !ajustes.miRuc ? "" : !r ? "Formato esperado: 80000000-0" : !r.dvOk ? "El dígito verificador no corresponde a ese RUC." : "Se avisará si un documento está emitido a otro RUC.";

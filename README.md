@@ -24,6 +24,7 @@ En [`herramientas/`](herramientas/LEEME.md) hay un programa que, con la firma di
 
 | Versión | Archivo | Cambios |
 |---|---|---|
+| 3.1 | [`versiones/Generador_KuDE_v3.1.html`](versiones/Generador_KuDE_v3.1.html) | La información adicional del emisor va al pie, en letra chica, y se puede omitir. |
 | 3.0 | [`versiones/Generador_KuDE_v3.0.html`](versiones/Generador_KuDE_v3.0.html) | Firma digital, PDF con texto real, vista de tabla, filtros, totales, Excel, carpetas y .zip (ver abajo). |
 | 2.5 | [`versiones/Generador_KuDE_v2.5.html`](versiones/Generador_KuDE_v2.5.html) | Muestra el código de cliente asignado por el emisor y permite buscar por él. |
 | 2.4 | [`versiones/Generador_KuDE_v2.4.html`](versiones/Generador_KuDE_v2.4.html) | Ítems bonificados, redondeo por ítem, descuento total y guaraníes sin decimales. |
@@ -32,6 +33,11 @@ En [`herramientas/`](herramientas/LEEME.md) hay un programa que, con la firma di
 | 2.1 | [`versiones/Generador_KuDE_v2.1.html`](versiones/Generador_KuDE_v2.1.html) | Versión inicial publicada en este repositorio. |
 
 Cada versión está en su propio commit del historial.
+
+### v3.1
+
+- La **información adicional del emisor** (leyendas, sucursales, condiciones) ya no ocupa el recuadro de datos de la operación: va debajo de los totales, en letra chica y en un solo párrafo. Los `<br>` que algunos emisores escriben como texto se reemplazan por « · ».
+- En «Ajustes» se puede desactivar «Imprimir la información adicional del emisor».
 
 ### v3.0
 
