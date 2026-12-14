@@ -4,16 +4,17 @@ Genera la representación impresa (KuDE) de facturas electrónicas de Paraguay a
 
 - Es un único archivo HTML: se abre con doble clic en cualquier navegador.
 - Funciona **sin conexión**. Ningún dato sale de la computadora (la política de seguridad CSP bloquea toda conexión de red).
-- Permite cargar varios XML a la vez, imprimirlos o descargar un PDF por factura (`Proveedor_número.pdf`).
-- Controla la coherencia de cada XML: dígito verificador del CDC, CDC contra los datos del XML, QR de e-Kuatia y totales.
+- Carga XML sueltos, una carpeta entera o un `.zip`; los muestra como hojas o como tabla, con filtros y totales.
+- Descarga PDF con texto real (uno por documento, todos en un `.zip` o uno solo combinado) y una planilla Excel.
+- Controla cada XML: **firma digital**, dígito verificador del CDC, CDC contra los datos del XML, QR de e-Kuatia y totales.
 
-> Los controles **no verifican la firma digital**. Para confirmar la validez de una factura, consultá el CDC en <https://ekuatia.set.gov.py/consultas/>.
+> La firma se verifica contra el certificado que trae el propio XML: confirma que el contenido no se modificó después de firmarse. No se comprueba en línea que la autoridad certificadora esté habilitada ni el estado del documento en el SIFEN; para eso, consultá el CDC en <https://ekuatia.set.gov.py/consultas/>.
 
 ## Uso
 
 1. Abrí `Generador_KuDE.html` (siempre es la última versión).
-2. Arrastrá los XML o usá «Elegir archivos…».
-3. Revisá los controles de integridad y presioná «Imprimir» o «Descargar PDF».
+2. Arrastrá los XML (o una carpeta, o un `.zip`) o tocá «Cargar XML».
+3. Revisá los controles y los avisos, y usá «Imprimir» o «Descargar». Ambos actúan sobre los documentos visibles según los filtros.
 
 ## Descargar los XML desde SIFEN
 
@@ -23,6 +24,7 @@ En [`herramientas/`](herramientas/LEEME.md) hay un programa que, con la firma di
 
 | Versión | Archivo | Cambios |
 |---|---|---|
+| 3.0 | [`versiones/Generador_KuDE_v3.0.html`](versiones/Generador_KuDE_v3.0.html) | Firma digital, PDF con texto real, vista de tabla, filtros, totales, Excel, carpetas y .zip (ver abajo). |
 | 2.5 | [`versiones/Generador_KuDE_v2.5.html`](versiones/Generador_KuDE_v2.5.html) | Muestra el código de cliente asignado por el emisor y permite buscar por él. |
 | 2.4 | [`versiones/Generador_KuDE_v2.4.html`](versiones/Generador_KuDE_v2.4.html) | Ítems bonificados, redondeo por ítem, descuento total y guaraníes sin decimales. |
 | 2.3 | [`versiones/Generador_KuDE_v2.3.html`](versiones/Generador_KuDE_v2.3.html) | En notas de crédito y débito, el documento asociado muestra el número de factura en lugar del CDC. |
@@ -30,6 +32,35 @@ En [`herramientas/`](herramientas/LEEME.md) hay un programa que, con la firma di
 | 2.1 | [`versiones/Generador_KuDE_v2.1.html`](versiones/Generador_KuDE_v2.1.html) | Versión inicial publicada en este repositorio. |
 
 Cada versión está en su propio commit del historial.
+
+### v3.0
+
+**Controles**
+- **Firma digital:** se verifica la firma XMLDSig del documento (canonicalización exc-c14n, huella SHA-256 y RSA-SHA256 con el certificado incluido). Detecta cualquier cambio posterior a la firma. Se muestra quién firmó, la autoridad certificadora y la vigencia del certificado.
+- **Avisos** (no invalidan el documento): dígito verificador del RUC del emisor y del receptor, fecha de emisión futura o fuera del timbrado, número repetido con distinto CDC, firma fuera de la vigencia del certificado y documento emitido a otro RUC.
+- **Mi RUC** (en «Ajustes»): si se completa, avisa cuando un documento está emitido a otro RUC.
+- Los XML repetidos (mismo CDC) se omiten y se informa cuántos.
+
+**Hoja y PDF**
+- El PDF se dibuja con **texto real**: se puede buscar y copiar, pesa mucho menos y se ve nítido. Si el detalle ocupa más de una hoja, repite el encabezado de la tabla y numera «Página 1 de 2».
+- Se imprime el **motivo** de las notas de crédito y débito, la orden de compra o de venta, la información adicional del emisor y el número de **protocolo de autorización**.
+- Al imprimir ya no aparecen la ruta del archivo ni la fecha del navegador en los bordes.
+- Los nombres de los PDF empiezan con la fecha: `AAAA-MM-DD_Proveedor_número.pdf`.
+
+**Trabajo con muchos documentos**
+- Carga de una **carpeta** entera (arrastrándola o con «Elegir carpeta…») o de un **.zip**, hasta 500 XML por vez.
+- Vista **Tabla** ordenable por fecha, tipo, número, proveedor, cliente, IVA, total o estado.
+- Filtros por tipo, proveedor y rango de fechas, además del buscador; la barra de **totales** suma los documentos visibles por moneda (las notas de crédito restan).
+- **Nombres de locales** por código de cliente (en «Ajustes»); se usan en la lista, la tabla, el buscador y la planilla, pero no se imprimen en el KuDE.
+- Las notas de crédito se vinculan con su factura cuando las dos están cargadas.
+- Descargas: un solo PDF con todos, PDF individuales en un `.zip`, PDF sueltos o **planilla Excel** (`.xlsx`, una fila por documento, notas de crédito en negativo).
+
+**Interfaz**
+- Botón «Cargar XML» y menú «Descargar» en la barra superior; «Quitar todas» pide confirmación.
+- Zoom y «Ajustar» para la vista previa; en el celular se ajusta solo al ancho.
+
+**Técnico**
+- Se quitó html2canvas: el PDF ya no se genera como imagen.
 
 ### v2.5
 
@@ -70,9 +101,8 @@ Cada versión está en su propio commit del historial.
 
 ## Librerías incluidas
 
-Todas van embebidas en el HTML, idénticas a las publicadas en npm:
+Todas van embebidas en el HTML, idénticas a las publicadas en npm (las versiones hasta la 2.5 incluían además html2canvas 1.4.1):
 
-- [html2canvas](https://html2canvas.hertzen.com) 1.4.1 (MIT)
 - [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 (MIT)
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT)
 
